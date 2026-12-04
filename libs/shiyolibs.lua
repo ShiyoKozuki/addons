@@ -71,6 +71,11 @@ scMsgData =
     [768] = 'Umbra',
 }
 
+errorMsg =
+{
+    STUCK = "Help! Im too far away and stuck!",
+}
+
 function GetMyIndex()
     return AshitaCore:GetMemoryManager():GetParty():GetMemberTargetIndex(0)
 end
@@ -1250,6 +1255,13 @@ function HasStatusEffectByTargetIndex(target, effect)
         return true
     end
     return false
+end
+
+function SendPartyMessage(targetIndex, msg, timer)
+    if (os.time() > mChatTimer) and (IsInVisionRange(targetIndex)) then
+        AshitaCore:GetChatManager():QueueCommand(0, ('/p ' .. msg))
+        mChatTimer = os.time() + timer;
+    end
 end
 
 function TooFarAwayMsg(targetIndex, msgName, timer)
@@ -2785,11 +2797,116 @@ function StopRunning()
 	return AshitaCore:GetMemoryManager():GetAutoFollow():SetIsAutoRunning(0);
 end
 
- function GetCampPos()
-	local MyIndex = AshitaCore:GetMemoryManager():GetParty():GetMemberTargetIndex(0);
-	CampX = AshitaCore:GetMemoryManager():GetEntity():GetLocalPositionX(MyIndex)
-	CampY = AshitaCore:GetMemoryManager():GetEntity():GetLocalPositionY(MyIndex)
-	return CampX, CampY
+function GetCampPos()
+    local MyIndex = AshitaCore:GetMemoryManager():GetParty():GetMemberTargetIndex(0);
+    CampX = AshitaCore:GetMemoryManager():GetEntity():GetLocalPositionX(MyIndex)
+    CampY = AshitaCore:GetMemoryManager():GetEntity():GetLocalPositionY(MyIndex)
+    return CampX, CampY
+end
+
+function PathCamp(MyIndex, EntityIndex, engaged)
+    if engaged then
+        if EntityIndex == 0 or EntityIndex > 0x3FF or AshitaCore:GetMemoryManager():GetEntity():GetHPPercent(EntityIndex) == 0 then
+            RunToPoint(CampX, CampY, 0.2)
+            return
+        elseif DistanceEntityToPoint(EntityIndex, CampX, CampY) > 15 then -- How far to chase mob from camp
+            RunToPoint(CampX, CampY, 0.2)
+            return
+        end
+
+        MoveIntoMeleeRange(MyIndex, EntityIndex)
+    elseif not engaged then
+        if EntityIndex == 0 or EntityIndex > 0x3FF or AshitaCore:GetMemoryManager():GetEntity():GetHPPercent(EntityIndex) == 0 then
+            RunToPoint(CampX, CampY, 0.2)
+            return
+        elseif DistanceEntityToPoint(EntityIndex, CampX, CampY) > 0.2 then
+            RunToPoint(CampX, CampY, 0.2)
+            return
+        end
+
+        MoveIntoMeleeRange(MyIndex, EntityIndex)
+    end
+end
+
+function FollowEnemy(MyIndex, assistIndex, EntityIndex, distance, followData)
+    if (distance >= 45)  then --If past 45 yalms, cry for help
+        if assistIndex and (IsInVisionRange(assistIndex)) then
+            SendPartyMessage(assistIndex, errorMsg.STUCK, 15)
+        end
+    elseif (distance > followData.followMaxDistance) then -- Max distance to stay at
+        if TryReposition(MyIndex, assistIndex, distance) then
+            return
+        end
+
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetFollowDeltaX(followData.xDiff);
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetFollowDeltaY(followData.yDiff);
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetIsAutoRunning(1);
+    elseif (distance < followData.followMinDistance) then -- Min distance to stay at
+        if TryReposition(MyIndex, assistIndex, distance) then
+            return
+        end
+
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetFollowDeltaX(followData.xDiffTwo);
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetFollowDeltaY(followData.yDiffTwo);
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetIsAutoRunning(1);
+    else
+        FaceEntity(EntityIndex)
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetIsAutoRunning(0);
+    end
+end
+
+function TryFollowAssist(MyIndex, assistIndex, distance, followData)
+    if assistIndex == 0 or AshitaCore:GetMemoryManager():GetEntity():GetHPPercent(assistIndex) == 0 then
+        StopRunning()
+        return false
+    end
+
+    if (distance > 30)  then
+        if assistIndex and (IsInVisionRange(assistIndex)) then
+            SendPartyMessage(assistIndex, errorMsg.STUCK, 15)
+        end
+    elseif (distance > followData.followMaxDistance) then
+        if TryReposition(MyIndex, assistIndex, distance) then
+            return false
+        end
+
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetFollowDeltaX(followData.xDiff);
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetFollowDeltaY(followData.yDiff);
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetIsAutoRunning(1);
+    elseif (distance < followData.followMinDistance) then
+        if TryReposition(MyIndex, assistIndex, distance) then
+            return false
+        end
+
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetFollowDeltaX(followData.xDiffTwo);
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetFollowDeltaY(followData.yDiffTwo);
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetIsAutoRunning(1);
+    else
+        AshitaCore:GetMemoryManager():GetAutoFollow():SetIsAutoRunning(0);
+    end
+
+    return true
+end
+
+function MoveIntoMeleeRange(MyIndex, EntityIndex)
+    if not IsMonster(EntityIndex) then
+        return
+    end
+
+    local distance = math.sqrt(AshitaCore:GetMemoryManager():GetEntity():GetDistance(EntityIndex));
+
+    if distance <= 25 then
+        local minRange, maxRange = GetMeleeRange(MyIndex, EntityIndex)
+
+        if distance > maxRange then -- Max distance to stay away from mob while engaged
+            RunTowardEntity(EntityIndex);
+        elseif distance < minRange then -- Min distance to stay away from mob while engaged
+            RunAwayFromEntity(EntityIndex);
+        else
+            FaceEntity(EntityIndex)
+            StopRunning();
+        end
+    end
 end
 
 local function GetWSTarget(myIndex, targetIndex, ws)
@@ -4140,14 +4257,29 @@ function GetBestSpell(spellTable)
     return 'None'
 end
 
-function GetMeleeRange(myIndex, enemyIndex)
+function GetHitboxSize(myIndex, enemyIndex)
     local eMgr = AshitaCore:GetMemoryManager():GetEntity()
 
     if not myIndex or not enemyIndex then 
         return 0
     end
+    local myHitBox = eMgr:GetModelHitboxSize(myIndex)
+    local enemyHitBox = eMgr:GetModelHitboxSize(enemyIndex)
+    return myHitBox + enemyHitBox
+end
 
-    return eMgr:GetModelHitboxSize(myIndex) + eMgr:GetModelHitboxSize(enemyIndex) + 1.9;
+function GetMeleeRange(myIndex, enemyIndex)
+    local eMgr = AshitaCore:GetMemoryManager():GetEntity()
+
+    if not myIndex or not enemyIndex then
+        return 0
+    end
+
+    local myHitBox = eMgr:GetModelHitboxSize(myIndex)
+    local enemyHitBox = eMgr:GetModelHitboxSize(enemyIndex)
+    local minimum = myHitBox + enemyHitBox
+    local maximum = minimum + 1.9
+    return minimum, maximum
 end
 
 function ShouldDispel(actionPacket, enemyIndex)
