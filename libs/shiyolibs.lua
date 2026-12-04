@@ -2804,28 +2804,35 @@ function GetCampPos()
     return CampX, CampY
 end
 
-function PathCamp(MyIndex, EntityIndex, engaged)
+function TryPathCamp(MyIndex, EntityIndex, engaged)
+    if (CampX == 0) and (CampY == 0) then
+        StopRunning();
+        return false
+    end
+
     if engaged then
         if EntityIndex == 0 or EntityIndex > 0x3FF or AshitaCore:GetMemoryManager():GetEntity():GetHPPercent(EntityIndex) == 0 then
             RunToPoint(CampX, CampY, 0.2)
-            return
+            return true
         elseif DistanceEntityToPoint(EntityIndex, CampX, CampY) > 15 then -- How far to chase mob from camp
             RunToPoint(CampX, CampY, 0.2)
-            return
+            return true
         end
 
         MoveIntoMeleeRange(MyIndex, EntityIndex)
     elseif not engaged then
         if EntityIndex == 0 or EntityIndex > 0x3FF or AshitaCore:GetMemoryManager():GetEntity():GetHPPercent(EntityIndex) == 0 then
             RunToPoint(CampX, CampY, 0.2)
-            return
+            return true
         elseif DistanceEntityToPoint(EntityIndex, CampX, CampY) > 0.2 then
             RunToPoint(CampX, CampY, 0.2)
-            return
+            return true
         end
 
         MoveIntoMeleeRange(MyIndex, EntityIndex)
     end
+
+    return true
 end
 
 function FollowEnemy(MyIndex, assistIndex, EntityIndex, distance, followData)
