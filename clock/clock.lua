@@ -51,6 +51,25 @@ local default_settings = T{
     clocks = T{ },
 };
 
+local function GetVanaTime()
+    local epoch = 1009810800
+
+    -- Adjust for server clock difference (real-world seconds).
+    local timeOffset = 10
+
+    local now = os.time() + timeOffset
+    local elapsed = now - epoch
+
+    local vanaSeconds = elapsed * 25
+    local secondsToday = vanaSeconds % 86400
+
+    local hours = math.floor(secondsToday / 3600)
+    local minutes = math.floor(secondsToday / 60) % 60
+    local seconds = math.floor(secondsToday) % 60
+
+    return ('%02d:%02d:%02d'):fmt(hours, minutes, seconds)
+end
+
 -- Clock Variable
 local clock = T{
     settings = settings.load(default_settings),
@@ -176,8 +195,8 @@ ashita.events.register('command', 'command_cb', function (e)
         return;
     end
 
-    -- Handle: /time add <name> <offset> - Adds a clock with the given timezone offset.
-    if (#args >= 4 and args[2]:any('add')) then
+    -- Handle: /time add <name> <offset|vana> - Adds a clock.
+    if (#args >= 3 and args[2]:any('add')) then
         -- Ensure the clock name given is valid..
         local name = args[3];
         if (name == nil or name:len() == 0) then
@@ -185,11 +204,18 @@ ashita.events.register('command', 'command_cb', function (e)
             return;
         end
 
-        -- Ensure the offset given is valid..
-        local offset = args[4]:num_or(nil);
-        if (offset == nil) then
-            print(chat.header(addon.name):append(chat.error('Invalid timezone offset.')));
-            return;
+        -- Determine whether this is a Vana'diel clock or a regular clock..
+        local offset;
+
+        if (name:lower() == 'vanadiel' or (args[4] ~= nil and args[4]:lower() == 'vana')) then
+            offset = 'vana';
+        else
+            -- Ensure the offset given is valid..
+            offset = args[4]:num_or(nil);
+            if (offset == nil) then
+                print(chat.header(addon.name):append(chat.error('Invalid timezone offset.')));
+                return;
+            end
         end
 
         -- Find any existing clock with the same name..
@@ -336,8 +362,19 @@ ashita.events.register('d3d_present', 'present_cb', function ()
     end
 
     local clocks = T{ };
+
     clock.settings.clocks:each(function (v)
-        clocks:append(('%s %s'):fmt(os.date(clock.settings.format, (os.time() - clock.utc_diff) + v[2] * 3600), v[1]));
+        if (v[2] == 'vana') then
+            -- Vana'diel clock..
+            clocks:append(('%s %s'):fmt(GetVanaTime(), v[1]));
+        else
+            -- Regular timezone clock..
+            clocks:append(('%s %s'):fmt(
+                os.date(clock.settings.format, (os.time() - clock.utc_diff) + v[2] * 3600),
+                v[1]
+            ));
+        end
     end);
-    clock.font.text = clocks:concat(clock.settings.separator);
+
+    clock.font.text = clocks:concat('\n');
 end);
