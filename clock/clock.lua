@@ -26,6 +26,7 @@ addon.desc      = 'Allows the player to display various times on screen.';
 addon.link      = 'https://ashitaxi.com/';
 
 require 'common';
+require "shiyolibs";
 
 local chat      = require 'chat';
 local fonts     = require 'fonts';
@@ -358,6 +359,11 @@ end);
 * desc : Event called when the Direct3D device is presenting a scene.
 --]]
 ashita.events.register('d3d_present', 'present_cb', function ()
+    if ShouldHideUI() then
+        clock.font.text = '';
+        return;
+    end
+
     if (clock.settings.clocks:empty() or clock.font == nil) then
         if (clock.font ~= nil) then
             clock.font.text = '';
