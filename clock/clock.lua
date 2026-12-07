@@ -51,13 +51,17 @@ local default_settings = T{
     clocks = T{ },
 };
 
+local pRealTime = ashita.memory.find('FFXiMain.dll', 0, '8B0D????????8B410C8B49108D04808D04808D04808D04C1C3', 2, 0);
+local function GetRealTime()
+    local ptr = ashita.memory.read_uint32(pRealTime);
+    ptr = ashita.memory.read_uint32(ptr);
+    return ashita.memory.read_uint32(ptr + 0x0C);
+end
+
 local function GetVanaTime()
     local epoch = 1009810800
 
-    -- Adjust for server clock difference (real-world seconds).
-    local timeOffset = 10
-
-    local now = os.time() + timeOffset
+    local now = GetRealTime()
     local elapsed = now - epoch
 
     local vanaSeconds = elapsed * 25
