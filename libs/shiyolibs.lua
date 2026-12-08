@@ -1319,6 +1319,26 @@ function HasStatusEffectByTargetIndex(target, effect)
     return false
 end
 
+local log_path = ("%slogs/prints/debug_%s.txt"):fmt(AshitaCore:GetInstallPath(), addon.name)
+printTimers = {}
+function Printf(text, identifier, cooldown, ...)
+    local timer = printTimers[identifier] or 0
+    local output = string.format(text, ...)
+    local log_file = io.open(log_path, 'a')
+
+    if os.clock() >= timer then
+        print(output)
+        printTimers[identifier] = os.clock() + (cooldown or 3)
+    end
+
+    if log_file then
+        local time = os.date('*t');
+        local timestamp = ('[%02d:%02d:%02d] '):format(time.hour, time.min, time.sec);
+        log_file:write(timestamp .. output .. '\n')
+        log_file:close()
+    end
+end
+
 function SendPartyMessage(targetIndex, msg, timer)
     if (os.time() > mChatTimer) and (IsInVisionRange(targetIndex)) then
         AshitaCore:GetChatManager():QueueCommand(0, ('/p ' .. msg))
