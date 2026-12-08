@@ -268,8 +268,8 @@ function GetTotalSongs()
 end
 
 function GetSongCount(songBuffId)
-    if not songBuffId then 
-        return 0 
+    if not songBuffId then
+        return 0
     end
 
     local songCount = 0
@@ -279,6 +279,42 @@ function GetSongCount(songBuffId)
         if buff == songBuffId then
             songCount = songCount + 1
         end
+    end
+
+    return songCount
+end
+
+function GetSongCountTarget(songBuffId, targetIndex)
+    if not songBuffId then
+        return 0
+    end
+
+    local songCount = 0
+    local buffs = GetBuffsByTargetIndex(targetIndex)
+
+    for _, buff in pairs(buffs) do
+        if buff == songBuffId then
+            songCount = songCount + 1
+        end
+    end
+
+    return songCount
+end
+
+function GetTotalSongsTarget(targetIndex)
+    local songCount = 0
+    local targetBuffs = GetBuffsByTargetIndex(targetIndex)
+
+    for _, buff in pairs(targetBuffs) do
+        if (buff >= statusEffect.PAEON and buff <= statusEffect.CAROL)
+            or (buff >= statusEffect.HYMNUS and buff <= statusEffect.NOCTURNE)
+        then
+            songCount = songCount + 1
+        end
+    end
+
+    if songCount > 0 then
+        -- print(songCount)
     end
 
     return songCount
@@ -597,6 +633,34 @@ function RegisterRoECheck()
     end)
 end
 
+function GetSpellRange(spell)
+    local spellResource = AshitaCore:GetResourceManager():GetSpellByName(spell, 0);
+
+    if not spellResource then
+        return 0
+    end
+
+    local spellRange = AshitaCore:GetResourceManager():GetSpellRange(spellResource.Index, false)
+
+    return spellRange
+end
+
+function IsTargetInSpellRange(spell, target)
+    local spellRange = GetSpellRange(spell)
+
+    if spellRange <= 0 or target == 0 then
+        return false
+    end
+
+    local targetDistance = math.sqrt(AshitaCore:GetMemoryManager():GetEntity():GetDistance(target))
+
+    if not IsEntityRendered(target) or targetDistance > 50 then
+        return false
+    end
+
+    return targetDistance < (spellRange - 0.2)
+end
+
 function TryCastSpell(spell, target)
     local spellResource = AshitaCore:GetResourceManager():GetSpellByName(spell, 0);
 
@@ -604,10 +668,7 @@ function TryCastSpell(spell, target)
         return false
     end
 
-    local spellRange = AshitaCore:GetResourceManager():GetSpellRange(spellResource.Index, false)
-    local targetDistance = math.sqrt(AshitaCore:GetMemoryManager():GetEntity():GetDistance(EnemyIndex));
-
-    if targetDistance >= (spellRange - 0.2) then
+    if not IsTargetInSpellRange(spell, target) then
         return false
     end
 
@@ -622,9 +683,9 @@ function TryCastSpell(spell, target)
         castFinished = os.time() + (spellResource.CastTime / 4) + 1
         return true;
     end
+
     return false;
 end
-
 
 local SCH_550_JP_GIFT = false;
 
@@ -843,6 +904,7 @@ function GetMemberTP(name)
     return 0;
 end
 
+-- Get player index by name
 function GetPlayerIndex(name, testIndex)
     local ppEntity = AshitaCore:GetMemoryManager():GetEntity();
     local ppParty = AshitaCore:GetMemoryManager():GetParty();
@@ -1267,8 +1329,11 @@ end
 function TooFarAwayMsg(targetIndex, msgName, timer)
     if (os.time() > mChatTimer) and (IsInVisionRange(targetIndex)) then
         local TargetName = AshitaCore:GetMemoryManager():GetEntity():GetName(targetIndex)
-        AshitaCore:GetChatManager():QueueCommand(0, ('/p %s is too far away to ' .. msgName .. '!'):fmt(TargetName))
-        mChatTimer = os.time() + timer;
+
+        if TargetName then
+            AshitaCore:GetChatManager():QueueCommand(0, ('/p %s is too far away to ' .. msgName .. '!'):fmt(TargetName))
+            mChatTimer = os.time() + timer;
+        end
     end
 end
 
@@ -1335,7 +1400,7 @@ function TryCastNa(assistName)
                         spell = effect[2]
 
                         if CheckJobLevels(spell) then
-                            if not IsInCastRange(targetIndex) then
+                            if not IsTargetInSpellRange(spell, targetIndex) then
                                 if HasNaSpell() then
                                     TooFarAwayMsg(targetIndex, spell, 15)
                                 end
@@ -1374,7 +1439,7 @@ function TryCastNaTank(tankName)
                 spell = effect[2]
 
                 if CheckJobLevels(spell) then
-                    if not IsInCastRange(assistIndex) then
+                    if not IsTargetInSpellRange(spell, assistIndex) then
                         if HasNaSpell() then
                             TooFarAwayMsg(assistIndex, spell, 15)
                         end
@@ -1538,7 +1603,7 @@ function ValidateEntity(index, checkEngaged)
     if ent:GetDistance(index) > 400.0 then
         return false;
     end
-    
+
     return true;
 end
 
@@ -2302,6 +2367,16 @@ function ObiCheck()
     end
 end
 
+function FuchoObiCheck()
+    local myMpp = AshitaCore:GetMemoryManager():GetParty():GetMemberMPPercent(0)
+
+    if myMpp < 50 then
+        if HasItemInEquippableInventory(GetItemByName('Hachirin-no-Obi')) then
+            gFunc.Equip('Waist', 'Fucho-no-Obi')
+        end
+    end
+end
+
 function SandstormCheck()
     local environment = gData.GetEnvironment()
     if (environment.WeatherElement == 'Earth') and HasItemInEquippableInventory(GetItemByName('Desert Boots')) then
@@ -2836,7 +2911,7 @@ function TryPathCamp(MyIndex, EntityIndex, engaged)
 end
 
 function FollowEnemy(MyIndex, assistIndex, EntityIndex, distance, followData)
-    if (distance >= 45)  then --If past 45 yalms, cry for help
+    if (distance > 45)  then
         if assistIndex and (IsInVisionRange(assistIndex)) then
             SendPartyMessage(assistIndex, errorMsg.STUCK, 15)
         end
@@ -2868,7 +2943,7 @@ function TryFollowAssist(MyIndex, assistIndex, distance, followData)
         return false
     end
 
-    if (distance > 30)  then
+    if (distance > 45)  then
         if assistIndex and (IsInVisionRange(assistIndex)) then
             SendPartyMessage(assistIndex, errorMsg.STUCK, 15)
         end
@@ -3013,9 +3088,15 @@ end
 
 function IsInVisionRange(target)
     local TargetDistance = math.sqrt(AshitaCore:GetMemoryManager():GetEntity():GetDistance(target))
-    if target ~= 0 and TargetDistance < 50 then
+
+    if not IsEntityRendered(target) or target == 0 then
+        return false
+    end
+
+    if TargetDistance < 50 then
         return true
     end
+
     return false
 end
 
@@ -3948,6 +4029,8 @@ function BuildBuffSongSpellList()
     local player = AshitaCore:GetMemoryManager():GetPlayer();
     local resMgr = AshitaCore:GetResourceManager();
 
+    song:append('None');
+
     for i = 1, 1024 do
         if player:HasSpell(i) then
             local res = resMgr:GetSpellById(i);
@@ -3965,10 +4048,6 @@ function BuildBuffSongSpellList()
                 end
             end
         end
-    end
-
-    if #song == 0 then
-        song:append('None');
     end
 
     return song;
@@ -4285,7 +4364,7 @@ function GetMeleeRange(myIndex, enemyIndex)
     local myHitBox = eMgr:GetModelHitboxSize(myIndex)
     local enemyHitBox = eMgr:GetModelHitboxSize(enemyIndex)
     local minimum = myHitBox + enemyHitBox
-    local maximum = minimum + 1.9
+    local maximum = minimum + 1.0
     return minimum, maximum
 end
 
@@ -4652,7 +4731,7 @@ local function CanCurePartyMembers(hpthreshold, highestcure, memberHpPercent, me
     end
 
     -- Make sure target is in cure range
-    if not IsInCastRange(memberID) then
+    if not IsTargetInSpellRange('Cure', memberID) then
         local targetName = AshitaCore:GetMemoryManager():GetEntity():GetName(memberID)
 
         if targetName and os.time() > mChatTimer and IsInVisionRange(memberID) then
@@ -4946,7 +5025,9 @@ function TryRefreshCycle(flags)
                 local targetBuffs = GetBuffsByTargetIndex(Target)
 
                 if not IsDead(playerName) and not targetBuffs:contains(statusEffect.REFRESH) and not targetBuffs:contains(statusEffect.SUBLIMATION_ACTIVATED) and not targetBuffs:contains(statusEffect.SUBLIMATION_COMPLETE) then
-                    if not IsInCastRange(Target) then
+                    local refresh = GetBestSpell({'Refresh III', 'Refresh II', 'Refresh'})
+                    
+                    if not IsTargetInSpellRange(refresh, Target) then
                         if os.time() > mChatTimer and IsInVisionRange(Target) then
                             AshitaCore:GetChatManager():QueueCommand(0, ('/p %s is too far away to Refresh!'):fmt(playerName))
                             mChatTimer = os.time() + 15
@@ -4956,7 +5037,6 @@ function TryRefreshCycle(flags)
                             return true
                         end
 
-                        local refresh = GetBestSpell({'Refresh III', 'Refresh II', 'Refresh'})
                         if CheckJobLevels(refresh) and TryCastSpell(refresh, Target) then
                             return true
                         end
@@ -4978,7 +5058,9 @@ function TryHasteCycle(flags)
                 local targetBuffs = GetBuffsByTargetIndex(Target)
 
                 if not IsDead(playerName) and not targetBuffs:contains(statusEffect.HASTE) and not targetBuffs:contains(statusEffect.SLOW) then
-                    if not IsInCastRange(Target) then
+                    local haste = GetBestSpell({'Haste II', 'Haste'})
+
+                    if not IsTargetInSpellRange(haste, Target) then
                         if (os.time() > mChatTimer) and IsInVisionRange(Target) then
                             AshitaCore:GetChatManager():QueueCommand(0, ('/p %s is too far away to Haste!'):fmt(playerName))
                             mChatTimer = os.time() + 15;
@@ -4988,7 +5070,6 @@ function TryHasteCycle(flags)
                             return true
                         end
 
-                        local haste = GetBestSpell({'Haste II', 'Haste'})
                         if CheckJobLevels(haste) and (TryCastSpell(haste, Target)) then
                             return true;
                         end
@@ -5010,7 +5091,7 @@ function TryPhalanxCycle(flags)
             local targetBuffs = GetBuffsByTargetIndex(Target)
 
                 if not IsDead(playerName) and not targetBuffs:contains(statusEffect.PHALANX) then
-                    if not IsInCastRange(Target) then
+                    if not IsTargetInSpellRange('Phalanx II', Target) then
                         if (os.time() > mChatTimer) and IsInVisionRange(Target) then
                             AshitaCore:GetChatManager():QueueCommand(0, ('/p %s is too far away to Phalanx!'):fmt(playerName))
                             mChatTimer = os.time() + 15;
@@ -5041,7 +5122,7 @@ function TryStormCycle(flags)
                 if not IsDead(playerName) and not TargetHasStormSpell(Target, playerName) then
                     local storm = flags.storm_active
 
-                    if not IsInCastRange(Target) then
+                    if not IsTargetInSpellRange(storm, Target) then
                         if (os.time() > mChatTimer) and IsInVisionRange(Target) then
                             AshitaCore:GetChatManager():QueueCommand(0, ('/p %s is too far away to %s!'):fmt(playerName, storm))
                             mChatTimer = os.time() + 15;
