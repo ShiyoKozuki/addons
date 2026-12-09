@@ -1533,13 +1533,13 @@ function GetBestMBSpell(skillchain, flags, ui)
     return 'None'
 end
 
-function TryMagicBurst(EnemyIndex, mbData, flags, ui)
-    if not mbData then
+function TryMagicBurst(EnemyIndex, data, flags, ui)
+    if not data then
         return false
     end
 
-    if mbData.mbEnabled and (os.time() >= mbData.mbWindowOpen) and (os.time() <= mbData.mbWindowClosed) then
-        local mbSpell = GetBestMBSpell(mbData.skillchain, flags, ui)
+    if data.mbEnabled and (os.time() >= data.mbWindowOpen) and (os.time() <= data.mbWindowClosed) then
+        local mbSpell = GetBestMBSpell(data.skillchain, flags, ui)
 
         if not mbSpell or mbSpell == 'None' then
             return false
