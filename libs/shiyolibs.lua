@@ -749,20 +749,20 @@ function HasJobAbility(ability)
     if not AshitaCore:GetMemoryManager():GetPlayer():HasAbility(abilityResource.Id) then
         return false;
     end
-    
+
     return true
 end
 
 function CanUseAbility(ability)
     local abilityResource = AshitaCore:GetResourceManager():GetAbilityByName(ability, 0);
-    if not abilityResource then 
+    if not abilityResource then
         return false
     end
 
     if not AshitaCore:GetMemoryManager():GetPlayer():HasAbility(abilityResource.Id) then
         return false;
     end
-    
+
     if GetBuffActive(16) then -- Amnesia
         return false
     end
@@ -2554,6 +2554,10 @@ function DiabolosEarringCheck()
     if (environment.WeatherElement ~= 'Dark') and HasItemInEquippableInventory(GetItemByName('Diabolos\'s Earring')) then
         gFunc.Equip('Ear2', 'Diabolos\'s Earring')
     end
+end
+
+function IsHighMPCostSpell(action)
+    return string.match(action.Name, 'Protect') or string.match(action.Name, 'Shell') or string.match(action.Name, 'Reraise')
 end
 
 function IsPartyMemberInRange(index)
