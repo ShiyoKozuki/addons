@@ -4655,6 +4655,7 @@ local function ToggleFollowAndBotsCommand()
     end
 end
 
+-- TODO: Ore logic for Faeyris
 local function AllTrade()
     local zone = AshitaCore:GetMemoryManager():GetParty():GetMemberZone(0)
 
@@ -4662,7 +4663,7 @@ local function AllTrade()
     {
         [zones.DAVOI] =
         {
-            Npc = 'Lootblox',
+            Target = 'Lootblox',
             TradeType = 'tradenpc',
             Items =
             {
@@ -4672,7 +4673,7 @@ local function AllTrade()
 
         [zones.BEADEAUX] =
         {
-            Npc = 'Haggleblix',
+            Target = 'Haggleblix',
             TradeType = 'tradenpc',
             Items =
             {
@@ -4682,7 +4683,7 @@ local function AllTrade()
 
         [zones.CASTLE_OZTROJA] =
         {
-            Npc = 'Antiqix',
+            Target = 'Antiqix',
             TradeType = 'tradenpc',
             Items =
             {
@@ -4692,48 +4693,88 @@ local function AllTrade()
 
         [zones.WINDURST_WATERS] =
         {
-            Npc = 'Ephemeral Moogle',
+            Target = 'Ephemeral Moogle',
             TradeType = 'tradenpcall',
             Items =
             {
                 ['*Crystal *Cluster'] = '',
             }
         },
+
+        -- Non-Zone specific trades
+        ['Kaeren'] =
+        {
+            Items =
+            {
+                ['Moat Carp Barnacle Eastern Ginger Root King Truffle Adoulinian Kelp Felicifruit Kitron'] = '',
+            }
+        },
+
+        -- ['Faeyris'] =
+        -- {
+        --     Items =
+        --     {
+        --         ['Moat Carp Barnacle Eastern Ginger Root King Truffle Adoulinian Kelp Felicifruit Kitron'] = '',
+        --     }
+        -- },
+
+        ['Raenko'] =
+        {
+            Items =
+            {
+                ['Riftborn Boulder Boulder Case Boulder Box Rift boulder coffer Beitetsu Beitetsu Parcel Beitetsu Box Beitetsu coffer Pluton Pluton Case Pluton Box Pluton Coffer'] = '',
+            }
+        },
     }
 
+    -- Zone based trades to NPCs
     local currentZone = tradeData[zone]
 
-    if not currentZone then
-        print("Not Current zone")
-        return
-    end
-
-    -- Target NPC
-    if currentZone.Npc and currentZone.Npc ~= '' then
-        AshitaCore:GetChatManager():QueueCommand(-1, '/mss /ta ' .. currentZone.Npc .. ' <wait 0.1>')
-    end
-
-    -- Trade items
-    local tradeType = currentZone.TradeType
-    local tradeItems = currentZone.Items
-
-    if not tradeItems then
-        print("Not trade items")
-        return
-    end
-
-    coroutine.sleep(0.1)
-
-    for itemName, amount in pairs(tradeItems) do
-        local text
-
-        if tradeType == 'tradenpcall' then
-            text = '/mss /bh ' .. tradeType .. ' "' .. itemName .. '"'
-        else
-            text = '/mss /bh ' .. tradeType .. ' "' .. itemName .. '" ' .. amount
+    if currentZone then
+        -- Target NPC
+        if currentZone.Target and currentZone.Target ~= '' then
+            AshitaCore:GetChatManager():QueueCommand(-1, '/mss /ta ' .. currentZone.Target .. ' <wait 0.1>')
         end
 
-        AshitaCore:GetChatManager():QueueCommand(-1, text)
+        -- Trade items
+        local tradeType = currentZone.TradeType
+        local tradeItems = currentZone.Items
+
+        if not tradeItems then
+            return
+        end
+
+        coroutine.sleep(0.1)
+
+        for itemName, amount in pairs(tradeItems) do
+            local text
+
+            if tradeType == 'tradenpcall' then
+                text = '/mss /bh ' .. tradeType .. ' "' .. itemName .. '"'
+            else
+                text = '/mss /bh ' .. tradeType .. ' "' .. itemName .. '" ' .. amount
+            end
+
+            AshitaCore:GetChatManager():QueueCommand(-1, text)
+        end
+    end
+
+    -- Name based trades to player
+    local targetIndex = GetCurrentTargetIndex()
+    local targetName = AshitaCore:GetMemoryManager():GetEntity():GetName(targetIndex)
+    local currentTarget = tradeData[targetName]
+
+    if currentTarget then
+        -- Trade items
+        local tradeItems = currentTarget.Items
+
+        if not tradeItems then
+            return
+        end
+
+        for itemName, _ in pairs(tradeItems) do
+            AshitaCore:GetChatManager():QueueCommand(-1, '/bh tradeplayerall ' .. itemName)
+        end
     end
 end
 
