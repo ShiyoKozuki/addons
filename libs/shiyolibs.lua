@@ -2,6 +2,7 @@
 local chat = require('chat')
 local dats = require('ffxi.dats');
 local statusEffect = require('statuseffect')
+local zones = require('zones')
 local job = require('job')
 local mobModel = require('MobModels')
 
@@ -1373,6 +1374,30 @@ function TryCastUtsusemi(myIndex)
             return true
         elseif CheckJobLevels('Utsusemi: Ichi') and TryCastSpell('Utsusemi: Ichi', myIndex) then
             return true
+        end
+    end
+
+    return false
+end
+
+function TryControlCharmedPlayers()
+    local ccSpellList =
+    {
+        'Horde Lullaby II', 'Horde Lullaby', 'Foe Lullaby II', 'Foe Lullaby', 'Repose', 'Sleepga II', 'Sleepga', 'Sleep II', 'Sleep', 'Breakga', 'Break'
+    }
+    for i = 1, 4 do
+        local targetIndex = AshitaCore:GetMemoryManager():GetParty():GetMemberTargetIndex(i);
+
+        if targetIndex > 0
+            and IsCharmed(targetIndex)
+            and not IsAsleep(targetIndex)
+            and not IsPetrified(targetIndex)
+        then
+            for _, spell in ipairs(ccSpellList) do
+                if CheckJobLevels(spell) and TryCastSpell(spell, targetIndex) then
+                    return true
+                end
+            end
         end
     end
 
@@ -3176,6 +3201,10 @@ function IsAsleep(entityIndex)
     return false
 end
 
+function IsPetrified(entityIndex)
+    return HasStatusEffectByTargetIndex(entityIndex, statusEffect.PETRIFICATION) or HasStatusEffectByTargetIndex(entityIndex, statusEffect.GRADUAL_PETRIFICATION)
+end
+
 function IsZombie(entityIndex)
     if IsTrust(entityIndex) then
         return false
@@ -4626,6 +4655,88 @@ local function ToggleFollowAndBotsCommand()
     end
 end
 
+local function AllTrade()
+    local zone = AshitaCore:GetMemoryManager():GetParty():GetMemberZone(0)
+
+    local tradeData =
+    {
+        [zones.DAVOI] =
+        {
+            Npc = 'Lootblox',
+            TradeType = 'tradenpc',
+            Items =
+            {
+                ['O. Bronzepiece'] = 100,
+            }
+        },
+
+        [zones.BEADEAUX] =
+        {
+            Npc = 'Haggleblix',
+            TradeType = 'tradenpc',
+            Items =
+            {
+                ['1 Byne Bill'] = 100,
+            }
+        },
+
+        [zones.CASTLE_OZTROJA] =
+        {
+            Npc = 'Antiqix',
+            TradeType = 'tradenpc',
+            Items =
+            {
+                ['T. Whiteshell'] = 100,
+            }
+        },
+
+        [zones.WINDURST_WATERS] =
+        {
+            Npc = 'Ephemeral Moogle',
+            TradeType = 'tradenpcall',
+            Items =
+            {
+                ['*Crystal *Cluster'] = '',
+            }
+        },
+    }
+
+    local currentZone = tradeData[zone]
+
+    if not currentZone then
+        print("Not Current zone")
+        return
+    end
+
+    -- Target NPC
+    if currentZone.Npc and currentZone.Npc ~= '' then
+        AshitaCore:GetChatManager():QueueCommand(-1, '/mss /ta ' .. currentZone.Npc .. ' <wait 0.1>')
+    end
+
+    -- Trade items
+    local tradeType = currentZone.TradeType
+    local tradeItems = currentZone.Items
+
+    if not tradeItems then
+        print("Not trade items")
+        return
+    end
+
+    coroutine.sleep(0.1)
+
+    for itemName, amount in pairs(tradeItems) do
+        local text
+
+        if tradeType == 'tradenpcall' then
+            text = '/mss /bh ' .. tradeType .. ' "' .. itemName .. '"'
+        else
+            text = '/mss /bh ' .. tradeType .. ' "' .. itemName .. '" ' .. amount
+        end
+
+        AshitaCore:GetChatManager():QueueCommand(-1, text)
+    end
+end
+
 -- Global in game slash (/) commands
 local function BoundCall(inputFunction, args)
     inputFunction(table.unpack(args, 3))
@@ -4649,6 +4760,7 @@ function RegisterGlobalCommands()
             ['mount']                = MountCommand,
             ['togglebots']           = ToggleBotsCommand,
             ['followAndBotsEnabled'] = ToggleFollowAndBotsCommand,
+            ['alltrade']             = AllTrade,
         }
 
         local command = commands[args[2]]
