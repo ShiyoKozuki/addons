@@ -4724,7 +4724,8 @@ local function AllTrade()
         {
             Items =
             {
-                ['"Riftborn Boulder" "Boulder Case" "Boulder Box" "Rift boulder coffer" "Beitetsu" "Beitetsu Parcel" "Beitetsu Box" "Beitetsu coffer" "Pluton" "Pluton Case" "Pluton Box" "Pluton Coffer" "*Bronzepiece" "Byne*" *Whitshell"'] = '',
+                ['"Riftborn Boulder" "Boulder Case" "Boulder Box" "Rift boulder coffer" "Beitetsu" "Beitetsu Parcel" "Beitetsu Box" "Beitetsu coffer" "Pluton" ' .. 
+                '"Pluton Case" "Pluton Box" "Pluton Coffer" "*Bronzepiece" "*Byne*" "*Whiteshell"'] = '',
             }
         },
     }
