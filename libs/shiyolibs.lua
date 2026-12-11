@@ -4699,7 +4699,7 @@ local function AllTrade()
             TradeType = 'tradenpcall',
             Items =
             {
-                ['*Crystal *Cluster'] = '',
+                ['"*Crystal *Cluster"'] = '',
             }
         },
 
@@ -4724,8 +4724,16 @@ local function AllTrade()
         {
             Items =
             {
-                ['"Riftborn Boulder" "Boulder Case" "Boulder Box" "Rift boulder coffer" "Beitetsu" "Beitetsu Parcel" "Beitetsu Box" "Beitetsu coffer" "Pluton" ' .. 
+                ['"Riftborn Boulder" "Boulder Case" "Boulder Box" "Rift boulder coffer" "Beitetsu" "Beitetsu Parcel" "Beitetsu Box" "Beitetsu coffer" "Pluton" ' ..
                 '"Pluton Case" "Pluton Box" "Pluton Coffer" "*Bronzepiece" "*Byne*" "*Whiteshell"'] = '',
+            }
+        },
+
+        ['Quacktownduck'] =
+        {
+            Items =
+            {
+                ['"H-P Bayld"'] = '',
             }
         },
     }
@@ -4836,7 +4844,7 @@ function TryEngage(engageData)
                 if (engageData.checkIfStand and CheckIfStand(engageData.checkIfStandPct)) then
                     return true
                 end
-                
+
                 AshitaCore:GetChatManager():QueueCommand(0, ('/attack %u'):fmt(AshitaCore:GetMemoryManager():GetEntity():GetServerId(engageData.EnemyIndex)));
                 return true
             end
