@@ -662,6 +662,30 @@ function IsTargetInSpellRange(spell, target)
     return targetDistance < (spellRange - 0.2)
 end
 
+function IsSpellAoe(spellId)
+    local spellResource = AshitaCore:GetResourceManager():GetSpellById(spellId);
+
+    if not spellResource then
+        return false
+    end
+
+    if spellResource.AreaShapeType > 0 then
+        return true
+    end
+
+    return false
+end
+
+function GetSpellCastTime(spellId)
+    local spellResource = AshitaCore:GetResourceManager():GetSpellById(spellId);
+
+    if not spellResource then
+        return false
+    end
+
+    return spellResource.CastTime
+end
+
 function TryCastSpell(spell, target)
     local spellResource = AshitaCore:GetResourceManager():GetSpellByName(spell, 0);
 
@@ -669,12 +693,11 @@ function TryCastSpell(spell, target)
         return false
     end
 
-    if not IsTargetInSpellRange(spell, target) then
+    if not CheckJobLevels(spell) or not IsTargetInSpellRange(spell, target) then
         return false
     end
 
     if IsSpellReady(spell) then
-
         if spell == "Utsusemi: Ichi" then
             CancelUtsu()
         end
@@ -4427,11 +4450,6 @@ function ShouldDispel(actionPacket, enemyIndex)
         local actionMessage = actionPacket.Targets[1].Actions[1].Message
         local mobSkill = AshitaCore:GetResourceManager():GetString('monsters.abilities', skillId - 256);
 
-        -- Check message (Buffs)
-        if actionMessage == 194 then
-            return true
-        end
-
         -- Check ones without a message
         if type(mobSkill) == 'string' then
             mobSkill = mobSkill:trimend('\x00');
@@ -4439,6 +4457,31 @@ function ShouldDispel(actionPacket, enemyIndex)
             -- TODO: List to ignore i.e dhalmel/bomb and wivre zerks
             -- if not T{'Berserk'}:contains(mobSkill) then 
             if T{'Water Wall', 'Water Shield', 'Infernal Bulwark'}:contains(mobSkill) then
+                return true
+            end
+        end
+
+        -- Check message (Buffs)
+        if actionMessage == 194 then
+            return true
+        end
+    end
+
+    return false
+end
+
+function ShouldStun(actionPacket, enemyIndex)
+    if IsMonster(actionPacket.UserIndex) and (enemyIndex == actionPacket.UserIndex) then
+        local skillId = actionPacket.Id
+        local actionMessage = actionPacket.Targets[1].Actions[1].Message
+        local mobSkill = AshitaCore:GetResourceManager():GetString('monsters.abilities', skillId - 256);
+
+        -- Check ones without a message
+        if type(mobSkill) == 'string' then
+            mobSkill = mobSkill:trimend('\x00');
+
+            if T{'Self-Destruct', 'Hypothermal Combustion ', 'Nocturnal Combustion ', 'Meltdown',  'Core Meltdown ', 'Fulmination ' ..
+            'Raksha: Vengeance', 'Yaksha: Oblivion', 'Typhoean Rage', 'Kaleidoscopic Fury', 'Keraunos Quill', 'Ballistic Kick', 'Eradicator' }:contains(mobSkill) then
                 return true
             end
         end
