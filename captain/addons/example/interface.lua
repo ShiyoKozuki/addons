@@ -1,0 +1,43 @@
+---@class PacketFilters
+---@field incoming? table<number, boolean>                 # Incoming packet filters
+---@field outgoing? table<number, boolean>                 # Outgoing packet filters
+
+---@class CommandArg
+---@field name string The argument name
+---@field optional? boolean Whether this argument is optional (default: false)
+
+---@class Command
+---@field cmd string
+---@field args? CommandArg[] Array of argument definitions (1 to N arguments)
+---@field varargs? boolean Whether this command accepts variable arguments beyond defined args
+---@field desc string
+---@field keybind? KeybindParams
+
+---@class ConfigEntry
+---@field key string -- Hierarchical key path (e.g. 'widescan.delay')
+---@field title string -- Display name in the config menu
+---@field description string -- Description of the setting, shown in tooltip
+---@field type string -- Type of the setting (e.g. 'slider', 'checkbox')
+---@field min number -- Minimum value for slider
+---@field max number -- Maximum value for slider
+---@field step number -- Step value for slider
+---@field default number -- Default value for the setting
+
+---@class AddonInterface
+---@field name string                                      # Full addon name (e.g. 'TargetInfo')
+---@field filters? PacketFilters                           # Declare which packets you want to receive
+---@field settings table                                   # Runtime config, automatically loaded from config files
+---@field defaultSettings? table                           # Static default configuration
+---@field onInitialize? fun(rootDir: string)               # Called once with the addon main data path
+---@field onUnload? fun()                                  # Called when the addon is unloaded
+---@field onPrerender? fun()                               # Called every frame before rendering
+---@field onCaptureStart? fun(captureDir: string)          # Called when capture begins
+---@field onCaptureStop? fun()                             # Called when capture ends
+---@field onIncomingPacket? fun(id: number, data: string, size: number, packet: table|nil)  # Incoming packet handler, packet is pre-parsed
+---@field onOutgoingPacket? fun(id: number, data: string, size: number, packet: table|nil)  # Outgoing packet handler, packet is pre-parsed
+---@field onIncomingText? fun(mode:string, text: string)   # Chatlog text handler
+---@field onZoneChange? fun(zoneId: number)                # Zone change handler - the client may not be ready, i.e. player name
+---@field onClientReady? fun(zoneId: number)               # Zone change handler but waits for client to emit GAMEOK
+---@field onCommand? fun(args: string[])                   # Command handler, i.e. /captain <lower_cased_addon_name> <args>
+---@field onHelp? fun(): Command[]                         # Help handler, display addon specific commands
+---@field onConfigMenu? fun(): ConfigEntry[]               # Config menu handler, return a list of settings keys that should be configurable
