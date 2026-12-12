@@ -4134,6 +4134,8 @@ function BuildIndiSpellList()
     local player = AshitaCore:GetMemoryManager():GetPlayer();
     local resMgr = AshitaCore:GetResourceManager();
 
+    indi:append('None')
+
     for i = 1, 1024 do
         if player:HasSpell(i) then
             local res = resMgr:GetSpellById(i);
@@ -4148,16 +4150,14 @@ function BuildIndiSpellList()
         end
     end
 
-    if #indi == 0 then
-        indi:append('None');
-    end
-
     return indi;
 end
 
 function BuildGeoSpellList()
     local geo = T{};
     local resMgr = AshitaCore:GetResourceManager();
+
+    geo:append('None')
 
     for i = 1, 1024 do
         if AshitaCore:GetMemoryManager():GetPlayer():HasSpell(i) then
@@ -4171,10 +4171,6 @@ function BuildGeoSpellList()
                 end
             end
         end
-    end
-
-    if #geo == 0 then
-        geo:append('None');
     end
 
     return geo;
