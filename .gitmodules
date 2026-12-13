@@ -31,3 +31,6 @@
 [submodule "roemanager"]
 	path = roemanager
 	url = https://github.com/ShiyoKozuki/RoE-Manager
+[submodule "procdoc"]
+	path = procdoc
+	url = https://github.com/ShiyoKozuki/ProcDoc
