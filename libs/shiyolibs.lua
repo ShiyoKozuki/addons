@@ -5255,7 +5255,11 @@ function TryRefreshCycle(flags)
 
                 if not IsDead(playerName) and not targetBuffs:contains(statusEffect.REFRESH) and not targetBuffs:contains(statusEffect.SUBLIMATION_ACTIVATED) and not targetBuffs:contains(statusEffect.SUBLIMATION_COMPLETE) then
                     local refresh = GetBestSpell({'Refresh III', 'Refresh II', 'Refresh'})
-                    
+
+                    if refresh == 'None' then
+                        return false
+                    end
+
                     if not IsTargetInSpellRange(refresh, Target) then
                         if os.time() > mChatTimer and IsInVisionRange(Target) then
                             AshitaCore:GetChatManager():QueueCommand(0, ('/p %s is too far away to Refresh!'):fmt(playerName))
@@ -5289,6 +5293,10 @@ function TryHasteCycle(flags)
                 if not IsDead(playerName) and not targetBuffs:contains(statusEffect.HASTE) and not targetBuffs:contains(statusEffect.SLOW) then
                     local haste = GetBestSpell({'Haste II', 'Haste'})
 
+                    if haste == 'None' then
+                        return false
+                    end
+
                     if not IsTargetInSpellRange(haste, Target) then
                         if (os.time() > mChatTimer) and IsInVisionRange(Target) then
                             AshitaCore:GetChatManager():QueueCommand(0, ('/p %s is too far away to Haste!'):fmt(playerName))
@@ -5320,6 +5328,11 @@ function TryPhalanxCycle(flags)
             local targetBuffs = GetBuffsByTargetIndex(Target)
 
                 if not IsDead(playerName) and not targetBuffs:contains(statusEffect.PHALANX) then
+
+                    if not CheckJobLevels('Phalanx II') then
+                        return false
+                    end
+
                     if not IsTargetInSpellRange('Phalanx II', Target) then
                         if (os.time() > mChatTimer) and IsInVisionRange(Target) then
                             AshitaCore:GetChatManager():QueueCommand(0, ('/p %s is too far away to Phalanx!'):fmt(playerName))
@@ -5350,6 +5363,10 @@ function TryStormCycle(flags)
             if Target and Target > 0 then
                 if not IsDead(playerName) and not TargetHasStormSpell(Target, playerName) then
                     local storm = flags.storm_active
+
+                    if not CheckJobLevels(storm) then
+                        return false
+                    end
 
                     if not IsTargetInSpellRange(storm, Target) then
                         if (os.time() > mChatTimer) and IsInVisionRange(Target) then
